@@ -1,4 +1,4 @@
-window.VER7='mxcg';window.NOM7='tsadikim';
+window.VER7='mxn6';window.NOM7='tsadikim';
 (function(){
   var I=window.I18N||{};
   var pad=function(n){return String(n).padStart(2,'0')};
@@ -325,7 +325,7 @@ var R7=(function(){
     window.open('https://wa.me/?text='+encodeURIComponent(d.text+' '+d.url),'_blank','noopener');
   });
   var hero=document.querySelector('.hero[data-nexts]'); if(!hero||!window.fetch)return;
-  var T={fr:{jour:'Hiloula du jour',venir:'À venir',aussi:'Aussi aujourd’hui',rien:'Aucune hiloula dans la liste aujourd’hui.',fiche:'Voir la fiche',waze:'Y aller avec Waze'},en:{jour:'Hilloula of the day',venir:'Coming up',aussi:'Also today',rien:'No hilloula in the list today.',fiche:'See the page',waze:'Go with Waze'},he:{jour:'הילולת היום',venir:'ההילולה הקרובה',aussi:'עוד הילולות היום',rien:'אין הילולות היום',fiche:'לדף המלא',waze:'ניווט בווייז'}}[L]; if(!T)return;
+  var T={fr:{jour:'Hiloula du jour',venir:'À venir',aussi:'Aussi aujourd’hui',rien:'Aucune hiloula dans la liste aujourd’hui.',fiche:'Voir la fiche',waze:'Y aller avec Waze',demain:'Hiloula demain · ce soir',dans:function(n){return 'Hiloula dans '+n+' jours'},auj:function(n){return n===1?'Hiloula aujourd’hui':'Hiloulot aujourd’hui'}},en:{jour:'Hilloula of the day',venir:'Coming up',aussi:'Also today',rien:'No hilloula in the list today.',fiche:'See the page',waze:'Go with Waze',demain:'Hilloula tomorrow · tonight',dans:function(n){return 'Hilloula in '+n+' days'},auj:function(n){return n===1?'Today’s hilloula':'Today’s hilloulot'}},he:{jour:'הילולת היום',venir:'ההילולה הקרובה',aussi:'עוד הילולות היום',rien:'אין הילולות היום',fiche:'לדף המלא',waze:'ניווט בווייז',demain:'ההילולה מתחילה הערב',dans:function(n){return n===2?'הילולה בעוד יומיים':'הילולה בעוד '+n+' ימים'},auj:function(n){return n===1?'הילולה היום':'הילולות היום'}}}[L]; if(!T)return;
   var q=function(s){return hero.querySelector(s)};
   // coucher du soleil (90.833°) et tombée de la nuit (97.083°) à Jérusalem (équations NOAA), en heure universelle
   function solaire(iso,deg){var d=new Date(iso+'T12:00:00Z'),n=Math.floor((d-Date.UTC(d.getUTCFullYear(),0,0))/864e5),g=2*Math.PI/365*(n-1+.25),eq=229.18*(.000075+.001868*Math.cos(g)-.032077*Math.sin(g)-.014615*Math.cos(2*g)-.040849*Math.sin(2*g)),de=.006918-.399912*Math.cos(g)+.070257*Math.sin(g)-.006758*Math.cos(2*g)+.000907*Math.sin(2*g)-.002697*Math.cos(3*g)+.00148*Math.sin(3*g),la=31.778*Math.PI/180,ha=Math.acos(Math.cos((deg||90.833)*Math.PI/180)/(Math.cos(la)*Math.cos(de))-Math.tan(la)*Math.tan(de))*180/Math.PI;return Date.parse(iso+'T00:00:00Z')+(720-4*(35.235-ha)-eq)*6e4}
@@ -372,12 +372,18 @@ var R7=(function(){
       if(hf){var m=hf.t.match(/(\d+)/);renderHan(m?+m[1]:1)}
     }).catch(function(){});
   }
+  var BRESLEV7=['/t/rabbi-nahman-de-bratslav/','/10_rabbi_nathan/','/11_saba_israel/'];
+  var diffJ=function(a,b){return Math.round((Date.parse(b+'T12:00:00Z')-Date.parse(a+'T12:00:00Z'))/864e5)};
+  var isBres=function(z){return z.u&&BRESLEV7.some(function(p){return z.u.indexOf(p)>=0})};
   fetch(hero.dataset.hil).then(function(r){return r.json()}).then(function(H){
     var jour=H.filter(function(x){return x.i===iso}).sort(function(a,b){return b.w-a.w||b.s-a.s}),suite=H.filter(function(x){return x.i>iso}).sort(function(a,b){return a.i<b.i?-1:a.i>b.i?1:b.w-a.w||b.s-a.s})[0];
-    var x=jour[0]||suite; if(!x)return;
+    var b7=H.filter(function(x){if(!isBres(x))return false;var d=diffJ(iso,x.i);return d>=0&&d<=7}).sort(function(a,b){return a.i<b.i?-1:a.i>b.i?1:b.w-a.w||b.s-a.s})[0];
+    var dd=b7?diffJ(iso,b7.i):0;
+    var x=b7||jour[0]||suite; if(!x)return;
+    var onJour=b7?dd===0:!!jour.length;
     var h1=q('h1'),sp=hero.querySelectorAll('.meta span'),b=q('.acts .btn'),ln=q('.acts .lnk'),k=q('.kick'),acts=q('.acts');
     h1.textContent=x.n;h1.removeAttribute('aria-label');h1.classList.remove('st','st-on'); if(q('.hn'))q('.hn').textContent=L==='he'?'':x.h;
-    k.textContent=jour.length?T.jour:T.venir;
+    k.textContent=onJour?T.jour:b7?(dd===1?T.demain:T.dans(dd)):T.venir;
     if(sp[0])sp[0].innerHTML='<b></b>',sp[0].firstChild.textContent=x.d; if(sp[1])sp[1].textContent=civ(x.i); if(sp[2])sp[2].textContent=x.p||'';
     if(b){b.href=x.u;b.firstChild.nodeValue=x.f?b.firstChild.nodeValue:T.fiche}
     if(acts){
@@ -391,16 +397,17 @@ var R7=(function(){
       if(ln){ln.href=x.u+'#acces';ln.hidden=!!ws.length||!x.f}
     }
     var cd=q('[data-cd]'),eve=q('.eve');
-    if(jour.length){hero.classList.add('jour7');if(cd)cd.hidden=true;if(eve)eve.hidden=true}
-    else{if(cd)cd.dataset.cd=new Date(nuit(prevIso(x.i))).toISOString();if(eve)eve.textContent=T.rien}
+    if(onJour){hero.classList.add('jour7');if(cd)cd.hidden=true;if(eve)eve.hidden=true}
+    else{hero.classList.remove('jour7');if(cd){cd.hidden=false;cd.dataset.cd=new Date(nuit(prevIso(x.i))).toISOString()}if(eve){if(jour.length){eve.hidden=true}else{eve.hidden=false;eve.textContent=T.rien}}}
     // fond : photo du tsadik ; sinon essai comparé 90 % Kotel / 10 % kever de Rabbi Israël, tirage gardé par visiteur
     var bg=q('.bg img'),g='';if(!x.b){try{g=localStorage.getItem('fond7')}catch(e){}if(g!=='k'&&g!=='s'){g=Math.random()<.9?'k':'s';try{localStorage.setItem('fond7',g)}catch(e){}}var fo=(location.search.match(/[?&]fond=([ks])/)||[])[1];if(fo)g=fo}
     var KO=null;if(!x.b&&g!=='s'){var KS=JSON.parse(hero.dataset.kotel),kf=(location.search.match(/[?&]k=(\d)/)||[])[1],ki=kf?+kf:0;if(!kf){try{ki=(+(localStorage.getItem('kot7')||Math.floor(Math.random()*KS.length))+1)%KS.length;localStorage.setItem('kot7',ki)}catch(e){ki=Math.floor(Math.random()*KS.length)}}KO=KS[ki]||KS[0]}var ph=x.b||(g==='s'?hero.dataset.saba:KO.s);if(bg&&ph){var pre=new Image();pre.onload=function(){bg.src=ph;hero.classList.add('fond7');hero.classList.toggle('sab7',g==='s');hero.classList.toggle('kot7',g==='k');bg.style.setProperty('--kb',KO&&KO.j||.95)};pre.src=ph}
     var cf=document.querySelector('.crf7');if(cf&&g){cf.hidden=false;var ca=cf.querySelector('a');if(g==='s'){ca.textContent=hero.dataset.sabat;ca.href=hero.dataset.sabal}else if(KO&&KO.l){ca.textContent='Photo : '+KO.a;ca.href=KO.l}}
     if(g&&!fo&&!sim&&!navigator.webdriver&&navigator.sendBeacon){var vu=0,t0=document.hidden?0:Date.now(),fini=0,envoi=function(){if(fini)return;if(t0){vu+=Date.now()-t0;t0=0}if(vu<1000)return;fini=1;navigator.sendBeacon('https://hilloulot.dreamnovamcp.com/mesure',JSON.stringify({v:g,s:Math.min(1800,Math.round(vu/1000))}))};document.addEventListener('visibilitychange',function(){if(document.hidden){if(t0){vu+=Date.now()-t0;t0=0}}else if(!fini)t0=Date.now()});addEventListener('pagehide',envoi)}
     var ul=E('ul','au7');
-    if(jour.length>1){var li=E('li','au7t',T.aussi);ul.appendChild(li);jour.slice(1,9).forEach(function(y){var l=E('li'),a=E('a','',y.n);a.href=y.u;l.appendChild(a);if(y.g){var w=E('a','au7w','Waze');w.href='https://waze.com/ul?ll='+y.g[0]+','+y.g[1]+'&navigate=yes';w.target='_blank';w.rel='noopener';w.setAttribute('aria-label',T.waze+' · '+y.n);l.appendChild(w)}ul.appendChild(l)})}
-    if(jour.length&&suite){var s=E('li','au7s');s.appendChild(E('span','',T.venir+' · '+suite.d.replace(/ 5787| תשפ״ז/,'')+' '));var sa=E('a','',suite.n);sa.href=suite.u;s.appendChild(sa);ul.appendChild(s)}
+    var autreJour=onJour?jour.filter(function(y){return y.u!==x.u}):jour;
+    if((onJour&&autreJour.length)||(!onJour&&jour.length)){var li=E('li','au7t',onJour?T.aussi:T.auj(jour.length));ul.appendChild(li);autreJour.slice(0,8).forEach(function(y){var l=E('li'),a=E('a','',y.n);a.href=y.u;l.appendChild(a);if(y.g){var w=E('a','au7w','Waze');w.href='https://waze.com/ul?ll='+y.g[0]+','+y.g[1]+'&navigate=yes';w.target='_blank';w.rel='noopener';w.setAttribute('aria-label',T.waze+' · '+y.n);l.appendChild(w)}ul.appendChild(l)})}
+    if(onJour&&suite){var s=E('li','au7s');s.appendChild(E('span','',T.venir+' · '+suite.d.replace(/ 5787| תשפ״ז/,'')+' '));var sa=E('a','',suite.n);sa.href=suite.u;s.appendChild(sa);ul.appendChild(s)}
     var vieux=q('.au7');if(vieux)vieux.remove(); if(ul.children.length)q('.acts').insertAdjacentElement('afterend',ul);
   }).catch(function(){});
   // recherche
